@@ -1,0 +1,46 @@
+---
+const hosts = [
+  { name: 'Proxmox VE', via: 'its REST API', vms: [['web-01', 'Running', 4, 8], ['build-02', 'Running', 8, 16], ['test-03', 'Stopped', 2, 4]] },
+  { name: 'VMware', via: 'pyVmomi', vms: [['erp-app', 'Running', 8, 32], ['erp-db', 'Running', 16, 64], ['files-01', 'Running', 4, 16]] },
+  { name: 'Hyper-V', via: 'WinRM', vms: [['dc-01', 'Running', 4, 8], ['backup-01', 'Stopped', 2, 8], ['print-01', 'Running', 2, 4]] },
+];
+---
+<div class="bar" role="group" aria-label="Platform">{hosts.map((h) => <button type="button" class="host" aria-pressed="false" data-host={JSON.stringify(h)}>{h.name}</button>)}</div>
+<div class="vm-table"><table>
+  <caption class="sr">Virtual machines found, sample data</caption>
+  <thead><tr><th scope="col">Machine</th><th scope="col">State</th><th scope="col">CPUs</th><th scope="col">Memory</th></tr></thead>
+  <tbody id="vms">{[0, 1, 2].map(() => <tr><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>)}</tbody>
+</table></div>
+<p class="out" aria-live="polite" id="vmOut">Pick a platform to discover its machines.</p>
+
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.host')];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('#vms tr')];
+  const out = document.querySelector<HTMLElement>('#vmOut')!;
+  let run = 0;
+  buttons.forEach((b) => b.addEventListener('click', async () => {
+    const mine = ++run;
+    const host = JSON.parse(b.dataset.host!);
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    out.className = 'out warn';
+    out.textContent = `Asking ${host.name} through ${host.via}.`;
+    rows.forEach((r) => r.classList.add('wait'));
+    for (const [i, vm] of host.vms.entries()) {
+      await new Promise((r) => setTimeout(r, 320));
+      if (mine !== run) return;
+      [vm[0], vm[1], vm[2], `${vm[3]} GB`].forEach((v, k) => (rows[i].cells[k].textContent = String(v)));
+      rows[i].classList.remove('wait');
+    }
+    out.className = 'out good';
+    out.textContent = `3 machines found. Same table, whichever platform they came from.`;
+  }));
+</script>
+
+<style>
+  .vm-table { background: #eef1ed; color: #14191c; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.65rem 0.8rem; text-align: left; border-bottom: 1px solid #c2c9c3; }
+  th { font-weight: 650; background: #d9ddd8; }
+  tr { transition: opacity 0.2s; } tr.wait { opacity: 0.25; }
+  @media (max-width: 480px) { th, td { padding: 0.55rem 0.5rem; font-size: 0.9375rem; } }
+</style>

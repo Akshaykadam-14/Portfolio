@@ -1,0 +1,70 @@
+<svg id="map" viewBox="0 0 640 320" aria-hidden="true">
+  <rect width="640" height="320" fill="#cfd6cc" />
+  <path d="M0 96H640M0 238H640M118 0V320M436 0V320" stroke="#fff" stroke-width="20" />
+  <g fill="#b3bcb1"><rect x="150" y="16" width="120" height="60" /><rect x="16" y="120" width="82" height="92" /><rect x="466" y="120" width="150" height="86" /><rect x="466" y="262" width="104" height="44" /><rect x="150" y="262" width="150" height="44" /><rect x="16" y="16" width="70" height="56" /><rect x="466" y="16" width="96" height="58" /></g>
+  <circle cx="280" cy="166" r="92" fill="#f07c1b" fill-opacity=".25" stroke="#c85f08" stroke-width="3" stroke-dasharray="9 6" />
+  <rect x="250" y="140" width="60" height="50" fill="#14191c" /><path d="M280 150v30M265 165h30" stroke="#fff" stroke-width="8" />
+  <g id="pin" transform="translate(520 236)"><circle r="34" fill="transparent" /><path d="M0 0C-24-26-20-54 0-54S24-26 0 0z" fill="#1b62d1" stroke="#fff" stroke-width="3" /><circle cy="-34" r="7" fill="#fff" /></g>
+</svg>
+<div class="bar" role="group" aria-label="Move the pin"><button type="button" data-go="300,204">Go to the centre</button><button type="button" data-go="520,236">Walk away</button><button type="button" class="main" id="checkIn">Check in</button></div>
+<div class="bar">
+  <span class="ask" id="ask">If outside, the admin will</span>
+  <div class="pair" role="radiogroup" aria-labelledby="ask">
+    <button type="button" role="radio" aria-checked="true" data-mode="monitor">Flag it</button>
+    <button type="button" role="radio" aria-checked="false" data-mode="enforce">Block it</button>
+  </div>
+</div>
+<p class="out" aria-live="polite" id="fenceOut">Drag the pin on the map, or use the buttons.</p>
+
+<script>
+  const map = document.querySelector<SVGSVGElement>('#map')!;
+  const pin = document.querySelector<SVGGElement>('#pin')!;
+  const out = document.querySelector<HTMLElement>('#fenceOut')!;
+  const modes = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+  const at = { x: 520, y: 236 };
+  let mode = 'monitor';
+  const inside = () => Math.hypot(at.x - 280, at.y - 166) <= 92;
+  function place(x: number, y: number) {
+    at.x = Math.min(620, Math.max(20, x));
+    at.y = Math.min(312, Math.max(58, y));
+    pin.setAttribute('transform', `translate(${at.x} ${at.y})`);
+  }
+  let held = false;
+  pin.addEventListener('pointerdown', (e) => { held = true; pin.setPointerCapture(e.pointerId); });
+  pin.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(map.getScreenCTM()!.inverse());
+    place(p.x, p.y + 20);
+  });
+  for (const t of ['pointerup', 'pointercancel']) pin.addEventListener(t, () => (held = false));
+  document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const [x, y] = b.dataset.go!.split(',').map(Number);
+    place(x, y);
+  }));
+  function choose(b: HTMLButtonElement) {
+    mode = b.dataset.mode!;
+    modes.forEach((m) => { m.setAttribute('aria-checked', String(m === b)); m.tabIndex = m === b ? 0 : -1; });
+  }
+  choose(modes[0]);
+  modes.forEach((b, i) => {
+    b.addEventListener('click', () => choose(b));
+    b.addEventListener('keydown', (e) => {
+      if (!/^Arrow/.test(e.key)) return;
+      e.preventDefault();
+      const other = modes[1 - i];
+      choose(other);
+      other.focus();
+    });
+  });
+  document.querySelector('#checkIn')!.addEventListener('click', () => {
+    const [kind, text] = inside()
+      ? ['good', 'Checked in at the training centre.']
+      : mode === 'monitor'
+        ? ['warn', 'Checked in, and flagged as outside the fence.']
+        : ['bad', 'Rejected. You are outside the fence, so nothing was saved.'];
+    out.className = `out ${kind}`;
+    out.textContent = text;
+  });
+</script>
+
+<style>#pin { cursor: grab; touch-action: none; } #pin:active { cursor: grabbing; } .ask { font-weight: 560; } .pair { display: flex; gap: 0.6rem; }</style>

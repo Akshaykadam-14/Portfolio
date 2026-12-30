@@ -1,0 +1,63 @@
+<svg viewBox="0 0 640 300" role="img" aria-label="A court and a jail connected by video, with a relay server above them">
+  <path id="direct" d="M150 210H490" class="way" />
+  <path id="viaRelay" d="M150 190C200 90 250 62 320 62S440 90 490 190" class="way off" />
+  <g id="dots" fill="#5bd17a"></g>
+  <g fill="#0c1113" stroke="#75838a" stroke-width="2"><rect x="30" y="160" width="120" height="92" /><rect x="490" y="160" width="120" height="92" /><rect x="262" y="34" width="116" height="54" /></g>
+  <g fill="#85b7eb"><circle cx="90" cy="194" r="13" /><path d="M66 246a24 24 0 0 1 48 0z" /></g>
+  <g fill="#f1efe8"><circle cx="550" cy="194" r="13" /><path d="M526 246a24 24 0 0 1 48 0z" /></g>
+  <g id="wall" opacity="0"><rect x="304" y="164" width="32" height="92" fill="#ff5a43" /><path d="M304 187h32M304 210h32M304 233h32M320 164v23M312 187v23M328 210v23M320 233v23" stroke="#14191c" stroke-width="2" /></g>
+  <g class="names"><text x="90" y="280">Court</text><text x="550" y="280">Jail</text><text x="320" y="67">TURN relay</text></g>
+</svg>
+<div class="bar"><button class="main" id="block" type="button" aria-pressed="false">Block the direct path</button></div>
+<p class="out good" aria-live="polite" id="relayOut">Direct connection. Video goes straight between the two sites.</p>
+
+<script>
+  const $ = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+  const direct = $<SVGPathElement>('#direct');
+  const via = $<SVGPathElement>('#viaRelay');
+  const out = $<HTMLElement>('#relayOut');
+  const dots = $<SVGGElement>('#dots');
+  const button = $<HTMLButtonElement>('#block');
+  dots.innerHTML = '<circle r="6"/>'.repeat(8);
+  let blocked = false;
+  let live = true;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function draw(now: number) {
+    const path = blocked ? via : direct;
+    const len = path.getTotalLength();
+    [...dots.children].forEach((d, i) => {
+      const t = (now / 2600 + i / 8) % 1;
+      const p = path.getPointAtLength((i % 2 ? 1 - t : t) * len);
+      d.setAttribute('cx', String(p.x));
+      d.setAttribute('cy', String(p.y + (blocked ? 0 : i % 2 ? 8 : -8)));
+      d.setAttribute('opacity', live ? '1' : '0');
+    });
+    if (!still) requestAnimationFrame(draw);
+  }
+  draw(0);
+
+  button.addEventListener('click', () => {
+    blocked = !blocked;
+    live = false;
+    button.setAttribute('aria-pressed', String(blocked));
+    button.textContent = blocked ? 'Open the direct path' : 'Block the direct path';
+    $('#wall').setAttribute('opacity', blocked ? '1' : '0');
+    out.className = 'out warn';
+    out.textContent = blocked ? 'Direct path failed. Trying the relay.' : 'Direct path is open again. Switching back.';
+    direct.classList.toggle('off', blocked);
+    setTimeout(() => {
+      live = true;
+      via.classList.toggle('off', !blocked);
+      out.className = 'out good';
+      out.textContent = blocked ? 'Connected through the TURN relay. The call carries on.' : 'Direct connection. Video goes straight between the two sites.';
+      if (still) draw(0);
+    }, 900);
+  });
+</script>
+
+<style>
+  .way { fill: none; stroke: #9fb0b6; stroke-width: 3; }
+  .way.off { stroke: #56636a; stroke-dasharray: 6 8; }
+  .names text { fill: #eef1ed; font-size: 17px; font-weight: 560; text-anchor: middle; }
+</style>

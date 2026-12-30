@@ -1,0 +1,73 @@
+---
+// Projects as rack trays. On a large screen each tray slides over the last one,
+// so the rack fills up while you scroll.
+import { Image } from 'astro:assets';
+import { projects } from '../data/projects.ts';
+import Demo from './Demo.astro';
+---
+<ol class="trays" style={`--n:${projects.length}`}>
+  {projects.map((p, i) => (
+    <li class="tray" data-unit-box style={`--c:${p.cable};--oc:${p.onCable};--i:${i}`}>
+      <div class="strip">
+        <span class="tape">{p.label}</span>
+        <i class="led" /><i class="led" />
+        <i class="jack" />
+      </div>
+      <div class="body">
+        <div class="show">
+          {p.shots.length ? (
+            <Image src={p.shots[0].src} alt={p.shots[0].alt} widths={[420, 720, 1080]} sizes="(max-width: 999px) 92vw, 640px" quality={82} loading="lazy" />
+          ) : (
+            <Demo slug={p.slug} />
+          )}
+        </div>
+        <div class="text">
+          <h3>{p.name}</h3>
+          <p>{p.goal}</p>
+          {p.team && <p class="team">{p.team}</p>}
+          <ul class="dots">{p.part.slice(0, 3).map((x) => <li>{x}</li>)}</ul>
+          <a class="btn solid" data-unit href={`/projects/${p.slug}/`} >{p.shots.length ? 'Open and try the demo' : 'Open project'}<span class="sr">: {p.name}</span></a>
+        </div>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<script>
+  // A focused link inside a covered tray would be hidden, so bring its tray back into view first.
+  const list = document.querySelector<HTMLElement>('.trays')!;
+  const trays = [...list.children] as HTMLElement[];
+  list.addEventListener('focusin', (e) => {
+    if (getComputedStyle(trays[0]).position !== 'sticky' || !(e.target as HTMLElement).matches(':focus-visible')) return;
+    const i = trays.findIndex((t) => t.contains(e.target as Node));
+    const gap = parseFloat(getComputedStyle(list).rowGap);
+    const top = list.getBoundingClientRect().top + scrollY + i * (trays[0].offsetHeight + gap);
+    scrollTo({ top: top - parseFloat(getComputedStyle(trays[i]).top) });
+  });
+</script>
+
+<style>
+  .trays { display: grid; gap: 28px; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .tray { background: var(--floor-2); border-radius: 4px; outline: 1px solid var(--steel); overflow: clip; }
+  .strip { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px 0 10px; background: var(--face); border-top: 1px solid #75838a; border-bottom: 1px solid #14191c; }
+  .strip .tape { margin-right: auto; box-shadow: -6px 0 0 var(--c); margin-left: 6px; }
+  .jack { width: 16px; height: 16px; background: #0c1113; border: 3px solid var(--c); }
+  .body { display: grid; }
+  .show { background: var(--face-2); padding: clamp(12px, 2.5vw, 28px); display: grid; align-content: center; }
+  .show img { width: 100%; border-radius: 3px; }
+  .text { display: flex; flex-direction: column; gap: 0.75rem; padding: clamp(1.25rem, 2.2vw, 1.75rem); }
+  .text h3 { font-size: clamp(1.4rem, 1.1rem + 0.9vw, 1.75rem); line-height: 1.12; }
+  .text > p { color: var(--soft); line-height: 1.5; }
+  .text .team { font-weight: 600; color: var(--ink); }
+  .text .dots { font-size: 1rem; line-height: 1.42; }
+  .text .btn { align-self: flex-start; margin-top: auto; }
+  @media (min-width: 1000px) {
+    .body { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); min-height: 424px; }
+  }
+  @media (min-width: 1000px) and (min-height: 690px) {
+    .tray { position: sticky; top: calc(68px + var(--i) * 38px); height: clamp(462px, 100svh - 300px, 492px); }
+    .body { height: calc(100% - 38px); }
+    .show { overflow: clip; }
+    .trays { gap: 60px; }
+  }
+</style>

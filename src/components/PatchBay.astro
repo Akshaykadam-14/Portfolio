@@ -1,0 +1,128 @@
+---
+import { projects } from '../data/projects.ts';
+import { skills, practices } from '../data/site.ts';
+---
+<div class="bay">
+  <div class="jacks" role="group" aria-label="Projects">
+    {projects.map((p) => (
+      <button type="button" class="pj" data-slug={p.slug} data-tech={p.tech.join('|')} aria-pressed="false" style={`--c:${p.cable};--oc:${p.onCable}`}>
+        <span>{p.label}</span><i class="jack" />
+      </button>
+    ))}
+  </div>
+  <div class="panel">
+    {Object.entries(skills).map(([group, items]) => (
+      <div class="group">
+        <h3>{group}</h3>
+        <ul>
+          {items.map((s) => (
+            <li><button type="button" class="port-btn" data-skill={s} aria-pressed="false"><i class="hole" /><span>{s}</span></button></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+  <svg class="wires" aria-hidden="true"></svg>
+</div>
+<p class="readout" aria-live="polite">Pick a project or a skill to see what connects.</p>
+<p class="practices"><strong>How I work:</strong> {practices}.</p>
+
+<script>
+  const bay = document.querySelector<HTMLElement>('.bay')!;
+  const wires = bay.querySelector<SVGSVGElement>('.wires')!;
+  const readout = document.querySelector<HTMLElement>('.readout')!;
+  const jacks = [...bay.querySelectorAll<HTMLButtonElement>('.pj')];
+  const holes = [...bay.querySelectorAll<HTMLButtonElement>('.port-btn')];
+  const uses = (p: HTMLElement, s: string) => p.dataset.tech!.split('|').includes(s);
+  let picked: HTMLButtonElement | null = null;
+
+  const box = (el: Element) => {
+    const o = bay.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    return { left: b.left - o.left, right: b.right - o.left, bottom: b.bottom - o.top, x: b.left - o.left + b.width / 2, y: b.top - o.top + b.height / 2 };
+  };
+  // Cables run like structured cabling: out to the side channel, along the gap under the row, up into the port.
+  function route(j: Element, h: Element, i: number, count: number, fan: boolean) {
+    const a = box(j);
+    const port = box(h);
+    const end = box(h.querySelector('.hole')!).x + (fan ? (i - (count - 1) / 2) * 3 : 0);
+    const channel = a.right + 22 + (fan ? count - 1 - i : i) * 7;
+    const run = port.bottom + 6 + (fan ? i * 4 : 0);
+    const r = Math.min(9, Math.abs(run - a.y) / 2);
+    const turn = Math.sign(run - a.y) * r;
+    return `M${a.right} ${a.y}H${channel - r}Q${channel} ${a.y} ${channel} ${a.y + turn}V${run - turn}Q${channel} ${run} ${channel + r} ${run}H${end - 6}Q${end} ${run} ${end} ${port.bottom - 2}`;
+  }
+  function show(animate = true) {
+    if (!picked) return;
+    const pairs = jacks.flatMap((j) => holes.filter((h) => (picked === j || picked === h) && uses(j, h.dataset.skill!)).map((h) => [j, h] as const));
+    const fan = picked.matches('.port-btn');
+    // The channels need the wide layout. On a phone the colours alone show what connects.
+    // Ports on the same row share one channel, so the bundle never grows into the labels.
+    const rows = [...new Set(pairs.map(([, h]) => h.offsetTop + (h.closest('.group') as HTMLElement).offsetTop))];
+    const lane = (h: HTMLElement) => rows.indexOf(h.offsetTop + (h.closest('.group') as HTMLElement).offsetTop);
+    wires.innerHTML = !matchMedia('(min-width: 900px)').matches ? '' : pairs.map(([j, h], i) => {
+      const d = route(j, h, fan ? i : lane(h), pairs.length, fan);
+      const color = j.style.getPropertyValue('--c');
+      return `<g class="${animate ? 'draw' : ''}" style="--d:${i * 45}ms"><path pathLength="1" d="${d}" stroke="#0c1113" stroke-width="6.500"/><path pathLength="1" d="${d}" stroke="${color}" stroke-width="3.500"/></g>`;
+    }).join('');
+    for (const j of jacks) {
+      j.classList.toggle('on', pairs.some((p) => p[0] === j));
+      j.setAttribute('aria-pressed', String(picked === j));
+    }
+    for (const h of holes) {
+      const pair = pairs.find((p) => p[1] === h);
+      h.classList.toggle('on', !!pair);
+      h.style.setProperty('--c', picked === h ? '#ffffff' : pair?.[0].style.getPropertyValue('--c') ?? '');
+      h.setAttribute('aria-pressed', String(picked === h));
+    }
+    const names = picked.matches('.pj') ? pairs.map((p) => p[1].dataset.skill) : pairs.map((p) => p[0].textContent!.trim());
+    const title = picked.matches('.pj') ? picked.textContent!.trim() : picked.dataset.skill!;
+    readout.textContent = names.length
+      ? picked.matches('.pj') ? `${title} uses ${names.join(', ')}.` : names.length === jacks.length ? `${title} is used in every project.` : `${title} is used in ${names.join(', ')}.`
+      : `${title} is part of my everyday work across projects.`;
+  }
+  bay.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('.pj, .port-btn');
+    if (b) { picked = b; show(); }
+  });
+  new ResizeObserver(() => show(false)).observe(bay);
+  // Plug in the first example when the panel comes into view.
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting) return;
+    seen.disconnect();
+    if (!picked) { picked = jacks[4]; show(); }
+  }, { threshold: 0.35 });
+  seen.observe(bay);
+</script>
+
+<style is:global>
+  .bay { position: relative; display: grid; gap: 1.5rem; margin-top: 2.5rem; }
+  .bay button { min-height: 44px; }
+  .jacks { display: flex; flex-wrap: wrap; gap: 8px; align-content: space-between; }
+  .pj { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.6rem 0 0.9rem; background: var(--face); border: 0; border-radius: 3px; color: #eef1ed; font-weight: 620; }
+  .pj .jack { width: 18px; height: 18px; background: #0c1113; border: 3px solid var(--c); }
+  .pj:hover { background: #5d6b72; }
+  .pj.on { background: #20272b; box-shadow: inset 6px 0 0 var(--c), inset 0 0 0 2px var(--c); }
+  .pj.on .jack { background: var(--c); }
+  .panel { display: grid; gap: 1.75rem; }
+  .group h3 { margin-bottom: 0.5rem; font-size: 1rem; font-weight: 560; color: #b9c3c0; }
+  .group ul { display: flex; flex-wrap: wrap; gap: 14px 8px; }
+  .pj, .port-btn, .group h3 { position: relative; z-index: 1; }
+  .port-btn { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.85rem 0 0.6rem; background: #313b40; border: 1px solid #4a555b; border-radius: 3px; color: #eef1ed; }
+  .hole { flex: none; width: 17px; height: 15px; background: #0c1113; border: 2px solid #75838a; border-bottom-width: 4px; }
+  .port-btn:hover { background: #3f4a50; }
+  .port-btn.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); background: #3f4a50; }
+  .port-btn.on .hole { border-color: var(--c); }
+  .bay :focus-visible { outline-color: #fff; box-shadow: none; }
+  .wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .wires path { fill: none; stroke-linecap: round; }
+  .wires .draw path { stroke-dasharray: 1; animation: plug 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) var(--d) backwards; }
+  @keyframes plug { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .readout { position: sticky; bottom: 0; z-index: 2; margin-top: 1.75rem; padding: 0.9rem 1.1rem; max-width: none; background: #161d21; border-top: 3px solid var(--yellow); font-size: 1.0625rem; font-weight: 560; line-height: 1.45; }
+  .practices { margin-top: 1.25rem; color: #b9c3c0; max-width: 80ch; }
+  @media (min-width: 900px) {
+    .bay { grid-template-columns: 170px minmax(0, 1fr); gap: 110px; }
+    .jacks { flex-direction: column; flex-wrap: nowrap; justify-content: space-between; }
+    .pj { min-height: 52px; }
+  }
+</style>

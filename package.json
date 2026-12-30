@@ -1,0 +1,23 @@
+{
+  "name": "akshay-kadam-portfolio",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "npm run build && node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/encode-sans": "^6.0.2",
+    "astro": "^7.5.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0"
+  }
+}

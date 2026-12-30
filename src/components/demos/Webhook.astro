@@ -1,0 +1,43 @@
+<div class="message">
+  <p>Message from the payment gateway</p>
+  <dl><dt>Order</dt><dd>SAMPLE-1042</dd><dt>Status</dt><dd>PAID</dd><dt><label for="amount">Amount</label></dt><dd>₹ <input id="amount" inputmode="numeric" value="1500" maxlength="7" autocomplete="off" /></dd></dl>
+</div>
+<div class="bar"><button class="main" type="button" id="sendReal">Send it signed</button><button type="button" id="sendFake">Change the amount, keep the old signature</button></div>
+<dl class="sigs"><dt>Signature received</dt><dd id="got">None yet</dd><dt>Signature computed</dt><dd id="made">None yet</dd></dl>
+<p class="out" aria-live="polite" id="hookOut">Waiting for a payment message.</p>
+
+<script>
+  const $ = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+  const amount = $<HTMLInputElement>('#amount');
+  const out = $<HTMLElement>('#hookOut');
+  const time = '1798600000';
+  // Demo key only. In the real system the secret stays on the server.
+  const secret = 'demo-secret';
+  async function sign(value: string) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${time}{"order":"SAMPLE-1042","status":"PAID","amount":${value}}`));
+    return btoa(String.fromCharCode(...new Uint8Array(mac)));
+  }
+  async function send(tamper: boolean) {
+    const signed = amount.value.replace(/\D/g, '') || '1500';
+    const got = await sign(signed);
+    amount.value = tamper ? String(Number(signed) + 5000) : signed;
+    const made = await sign(amount.value);
+    $('#got').textContent = got;
+    $('#made').textContent = made;
+    const ok = got === made;
+    out.className = `out ${ok ? 'good' : 'bad'}`;
+    out.textContent = ok ? `Signatures match. Payment of ₹${Number(amount.value).toLocaleString('en-IN')} confirmed.` : 'Signatures do not match. Payment refused.';
+  }
+  $('#sendReal').addEventListener('click', () => send(false));
+  $('#sendFake').addEventListener('click', () => send(true));
+</script>
+
+<style>
+  .message { padding: 1rem 1.1rem; background: #eef1ed; color: #14191c; }
+  .message p { font-weight: 650; margin-bottom: 0.4rem; }
+  .message dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1.5rem; align-items: center; }
+  .message input { width: 7.5rem; min-height: 44px; padding: 0 0.6rem; font: inherit; border: 2px solid #3a4348; border-radius: 3px; background: #fff; color: #14191c; }
+  .sigs dt { color: #b9c3c0; } .sigs dd { overflow-wrap: anywhere; font-weight: 560; margin-bottom: 0.5rem; }
+</style>

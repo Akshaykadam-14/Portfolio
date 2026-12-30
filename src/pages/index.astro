@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Journey from '../components/Journey.astro';
+import Trays from '../components/Trays.astro';
+import PatchBay from '../components/PatchBay.astro';
+import Contact from '../components/Contact.astro';
+import { profile, about, nextRole, experience, education, certifications } from '../data/site.ts';
+---
+<Base
+  title={`${profile.name}, ${profile.role} | FastAPI, Flask, Django`}
+  description="Akshay Kadam is a Python Developer in Mumbai who builds REST APIs, network monitoring, real-time video and remote management systems with FastAPI, Flask, Django and React."
+>
+  <Journey />
+
+  <section class="band" id="projects">
+    <div class="wrap">
+      <h2>Projects</h2>
+      <p class="lede">Seven systems for government, banking and enterprise clients. Every one has a small demo of the hard part.</p>
+      <Trays />
+    </div>
+  </section>
+
+  <section class="band dark" id="skills">
+    <div class="wrap">
+      <h2>Skills, and where I used them</h2>
+      <PatchBay />
+    </div>
+  </section>
+
+  <section class="band" id="experience">
+    <div class="wrap">
+      <h2>Experience</h2>
+      <ol class="jobs">
+        {experience.map((job) => (
+          <li>
+            <div class="when">{job.dates}</div>
+            <div class="job">
+              <h3>{job.role}</h3>
+              <p>{job.company}</p>
+              <ul class="dots">{job.points.map((x) => <li>{x}</li>)}</ul>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="band pale" id="about">
+    <div class="wrap about">
+      <div>
+        <h2>About me</h2>
+        {about.map((p) => <p>{p}</p>)}
+        <p class="next">{nextRole}</p>
+      </div>
+      <div class="side">
+        <h3>Education</h3>
+        <p><strong>{education.degree}</strong></p>
+        <p>{education.school}</p>
+        <p>{education.dates}</p>
+        {certifications.length > 0 && (
+          <>
+            <h3 class="certs">Certifications and achievements</h3>
+            <ul class="dots">
+              {certifications.map((c) => <li>{c.url ? <a href={c.url}>{c.name}</a> : c.name}, {c.issuer}, {c.year}</li>)}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <Contact />
+</Base>
+
+<style>
+  .dark { background: #20272b; color: #eef1ed; }
+  :global([data-theme='dark']) .dark { background: #080b0d; }
+  .pale { background: var(--floor-2); }
+
+  .jobs { margin: 2.75rem 0 0; padding: 0; list-style: none; position: relative; }
+  .jobs::before, .jobs::after { content: ''; position: absolute; left: 7px; top: 14px; bottom: 20px; width: 6px; border-radius: 3px; background: var(--line); }
+  .jobs::after { background: #1b62d1; transform-origin: top; }
+  .jobs li { position: relative; }
+  .jobs > li { display: grid; gap: 0.4rem; padding: 0 0 3rem 3rem; }
+  .jobs > li:last-child { padding-bottom: 0; }
+  .jobs > li::before { content: ''; position: absolute; z-index: 1; left: 0; top: 4px; width: 20px; height: 24px; background: #dfe7ea; border: 2px solid #14191c; border-bottom: 8px solid #1b62d1; }
+  .when { font-weight: 600; font-stretch: 90%; }
+  .job h3 { font-size: 1.6rem; }
+  .job > p { color: var(--soft); margin: 0.25rem 0 1rem; }
+  @media (min-width: 860px) { .jobs > li { grid-template-columns: 230px minmax(0, 1fr); } }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .jobs::after { animation: run linear both; animation-timeline: view(); animation-range: entry 60% cover 62%; }
+      @keyframes run { from { transform: scaleY(0); } }
+    }
+  }
+
+  .about { display: grid; gap: 3rem; }
+  .about p { margin-top: 1.1rem; }
+  .about h2 + p { margin-top: 1.6rem; }
+  .next { padding: 1.1rem 1.25rem; background: #20272b; color: #fff; font-weight: 600; }
+  .side h3 { font-size: 1.4rem; }
+  .side p { margin-top: 0.5rem; }
+  .side h3 + p { margin-top: 1rem; }
+  .certs { margin: 2.25rem 0 1rem; }
+  @media (min-width: 900px) { .about { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 6rem; } .side { padding-top: 0.9rem; } }
+</style>

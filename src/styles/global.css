@@ -1,0 +1,109 @@
+/* Colour roles. Light is "lights on" in the server room, dark is "lights off". */
+:root {
+  color-scheme: light;
+  --floor: #d9ddd8;
+  --floor-2: #e8ebe7;
+  --ink: #14191c;
+  --soft: #3a4348;
+  --line: #aeb5b0;
+  --steel: #20272b;
+  --face: #4a555b;
+  --face-2: #3a4348;
+  --on-face: #eef1ed;
+  --tape: #ffffff;
+  --on-tape: #14191c;
+  --yellow: #ffc800;
+  --up: #5bd17a;
+  --down: #ff5a43;
+  --wait: #ffb02e;
+  --glow: 0px;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --floor: #12181b;
+  --floor-2: #1b2327;
+  --ink: #e9ede9;
+  --soft: #a9b4b2;
+  --line: #3a464b;
+  --steel: #080b0d;
+  --face: #364046;
+  --face-2: #283136;
+  --tape: #dfe4df;
+  --glow: 9px;
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 60px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--floor);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 'Encode Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  overflow-x: clip;
+}
+h1, h2, h3, p, ul, figure, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 680; line-height: 1.08; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.9rem); font-stretch: 112%; }
+h3 { font-size: 1.25rem; line-height: 1.25; }
+p { max-width: 66ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+img { display: block; max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--floor-2); }
+
+.wrap { width: min(1240px, 100% - 2 * clamp(1rem, 4vw, 3rem)); margin-inline: auto; }
+.band { padding-block: clamp(4rem, 9vw, 7.5rem); }
+.lede { color: var(--soft); margin-top: 0.9rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0.55rem 1.25rem;
+  border: 2px solid var(--ink); border-radius: 4px;
+  background: transparent; color: var(--ink);
+  font-weight: 600; text-decoration: none;
+  transition: transform 0.15s, background-color 0.15s;
+}
+.btn:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.btn:active { transform: translateY(2px); }
+.btn.solid { background: var(--ink); color: var(--floor); }
+.btn.solid:hover { background: color-mix(in srgb, var(--ink) 84%, var(--floor)); }
+
+/* Printed label tape, used wherever a device or project is named on hardware. */
+.tape {
+  display: inline-block; padding: 0.12em 0.55em;
+  background: var(--tape); color: var(--on-tape);
+  font-weight: 650; font-stretch: 84%; line-height: 1.5; white-space: nowrap;
+}
+.led {
+  flex: none; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--up); box-shadow: 0 0 var(--glow) var(--up);
+}
+.led.is-down { background: var(--down); box-shadow: 0 0 calc(var(--glow) + 2px) var(--down); }
+.led.is-off { background: #6b767b; box-shadow: none; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tags li { padding: 0.1rem 0.6rem; border: 1px solid var(--line); border-radius: 3px; font-size: 0.9375rem; font-stretch: 90%; }
+
+.dots li { position: relative; padding-left: 1.35rem; }
+.dots li + li { margin-top: 0.5rem; }
+.dots li::before {
+  content: ''; position: absolute; left: 0; top: 0.55em; width: 0.6rem; height: 0.6rem;
+  background: var(--c, var(--ink)); outline: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+/* Page to page: the unit you open grows into the header of its page. */
+@view-transition { navigation: auto; }
+::view-transition-group(unit) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Light switch: the new theme spreads from the button. */
+:root.switching::view-transition-old(root), :root.switching::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+@media print {
+  .no-print { display: none !important; }
+}

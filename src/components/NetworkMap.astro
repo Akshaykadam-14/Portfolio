@@ -1,0 +1,80 @@
+---
+// NMS screen: a network you can cut, and the dashboard that notices.
+import { links } from '../scripts/network.ts';
+interface Props { title: string; text: string }
+const { title, text } = Astro.props;
+const devices = [
+  ['net', 'Internet'], ['fw1', 'Firewall 1'], ['fw2', 'Firewall 2'], ['sw1', 'Switch 1'], ['sw2', 'Switch 2'],
+  ['web', 'Web'], ['db', 'Database'], ['vm', 'VM host'], ['wifi', 'Wi-Fi'],
+];
+const label = Object.fromEntries(devices);
+---
+<section class="nms-live">
+  <div class="wrap">
+    <div class="say"><h2>{title}</h2><p>{text}</p></div>
+    <div class="deck">
+      <svg class="map" role="group" aria-label="Network map">
+        <path class="swipe" />
+        {links.map(([a, b], i) => <g class="link" data-i={i} role="button" tabindex="0" aria-pressed="false" aria-label={`Cut ${label[a]} to ${label[b]}`}><path class="hit" /><path class="cable" /><path class="end one" /><path class="end two" /></g>)}
+        <g class="packets" />
+        {devices.map(([id, name]) => <g class="node" data-id={id}><rect x="-48" y="-21" width="96" height="42" rx="3" /><circle cx="-36" r="5" /><text x="7" y="5">{name}</text></g>)}
+      </svg>
+      <div class="dash">
+        <div class="cards">
+          <div><strong id="nReach">8 of 8</strong><span>devices reachable</span></div>
+          <div><strong id="nDelay">4 ms</strong><span>average delay</span></div>
+        </div>
+        <div class="gauges">
+          {['Firewall load', 'Switch load'].map((g) => <div class="gauge"><svg viewBox="0 0 120 74" aria-hidden="true"><path d="M12 66A48 48 0 0 1 108 66" pathLength="100" /><path class="val" d="M12 66A48 48 0 0 1 108 66" pathLength="100" stroke-dasharray="0 200" /></svg><strong>0%</strong><span>{g}</span></div>)}
+        </div>
+        <canvas id="traffic" role="img" aria-label="Live traffic chart"></canvas>
+        <ol id="alerts" aria-live="polite"><li>All links are up.</li></ol>
+        <div class="acts"><button type="button" id="outage">Cause an outage</button><button type="button" id="repair">Repair all</button></div>
+      </div>
+    </div>
+    <p class="note">A simulation in your browser with sample data. The warning levels, 80% and 90%, match the real dashboard.</p>
+  </div>
+</section>
+<script src="../scripts/nms.ts"></script>
+
+<style is:global>
+  .nms-live { padding-block: clamp(2.5rem, 5vw, 4.5rem); background: #080b0d; color: #eef1ed; }
+  .nms-live .say { display: grid; gap: 0.8rem; margin-bottom: 1.75rem; }
+  .nms-live .note { margin-top: 1rem; color: #b9c3c0; font-size: 1rem; }
+  .deck { display: grid; gap: 14px; }
+  .map { width: 100%; height: 520px; background: #10161a; touch-action: pan-y; cursor: crosshair; background-image: radial-gradient(#26323a 1px, transparent 1.5px); background-size: 26px 26px; }
+  .link { cursor: pointer; outline: none; }
+  .link .hit { stroke: transparent; stroke-width: 26; fill: none; }
+  .link .cable { stroke: #56656d; stroke-width: 3; fill: none; }
+  .link .end { stroke: #ff5a43; stroke-width: 3; fill: none; stroke-linecap: round; }
+  .link:hover .cable { stroke: #fff; }
+  .link:focus-visible .cable { stroke: #fff; stroke-width: 7; }
+  .link[aria-pressed='true'] .cable { stroke: transparent; }
+  .link[aria-pressed='true']:is(:hover, :focus-visible) .cable { stroke: #ff5a43; stroke-width: 3; stroke-dasharray: 3 8; }
+  .swipe { stroke: #fff; stroke-width: 2.5; fill: none; pointer-events: none; }
+  .node { cursor: grab; touch-action: none; }
+  .node rect { fill: #28333a; stroke: #5bd17a; stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
+  .node circle { fill: #5bd17a; }
+  .node text { fill: #fff; font-size: 14px; font-weight: 600; text-anchor: middle; font-stretch: 86%; pointer-events: none; }
+  .node.hot rect { stroke: #ffc800; } .node.hot circle { fill: #ffc800; }
+  .node.down rect { fill: #4a1a15; stroke: #ff5a43; } .node.down circle { fill: #ff5a43; }
+  .packets { pointer-events: none; }
+  .dash { display: grid; gap: 12px; align-content: start; }
+  .dash strong { display: block; font-size: 1.75rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .dash span { color: #b9c3c0; font-size: 0.9375rem; }
+  .cards, .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cards > div, .gauge { padding: 12px 14px; background: #1a2227; }
+  .gauge { display: grid; justify-items: center; }
+  .gauge svg { width: 130px; } .gauge strong { margin-top: -34px; font-size: 1.4rem; }
+  .gauge path { fill: none; stroke: #35424a; stroke-width: 13; }
+  .gauge .val { stroke: var(--g, #5bd17a); transition: stroke-dasharray 0.5s, stroke 0.3s; }
+  #traffic { width: 100%; height: 96px; background: #1a2227; }
+  #alerts { height: 118px; margin: 0; padding: 10px 14px; overflow: hidden; list-style: none; background: #1a2227; font-size: 1rem; }
+  #alerts li { animation: note 0.3s; } #alerts .bad { color: #ff9c8d; } #alerts .good { color: #8df0a8; } #alerts .warn { color: #ffd84d; }
+  @keyframes note { from { transform: translateY(-10px); opacity: 0; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .acts button { flex: 1; min-height: 48px; border: 1px solid #75838a; border-radius: 3px; background: #313b40; font-weight: 600; }
+  .acts #outage { background: var(--yellow); border-color: var(--yellow); color: #14191c; }
+  .nms-live button:focus-visible { outline-color: #fff; box-shadow: none; }
+  @media (min-width: 1000px) { .deck { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .map { height: 100%; min-height: 540px; } }
+</style>

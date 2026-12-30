@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { profile } from '../data/site.ts';
+---
+<Base title={`Page not found | ${profile.name}`} description="This page does not exist." noindex>
+  <section class="wrap lost">
+    <h1>This link is down</h1>
+    <p>The page you asked for does not exist or has moved.</p>
+    <a href="/" class="fix">
+      <svg viewBox="0 0 420 120" aria-hidden="true">
+        <g class="loose"><path d="M0 100C70 100 60 60 130 60" fill="none" stroke="#1b62d1" stroke-width="12" /><path d="M126 46h22v28h-22z" fill="#1b62d1" /><path d="M148 34h46v52h-46z" fill="#dfe7ea" stroke="#14191c" stroke-width="3" /></g>
+        <path d="M300 12h110v96H300z" fill="#20272b" /><path d="M296 30h50v60h-50z" fill="#0c1113" stroke="#75838a" stroke-width="3" /><circle class="lamp" cx="382" cy="34" r="8" />
+      </svg>
+      <span class="btn solid">Plug it back in and go home</span>
+    </a>
+  </section>
+</Base>
+<style>
+  .lost { padding-block: clamp(4rem, 10vw, 8rem); }
+  h1 { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.2rem); font-stretch: 112%; }
+  p { margin-top: 1rem; font-size: 1.1875rem; }
+  .fix { display: inline-grid; gap: 1.5rem; margin-top: 2.5rem; text-decoration: none; justify-items: start; }
+  svg { width: min(420px, 100%); overflow: visible; }
+  .loose { transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .lamp { fill: var(--down); transition: fill 0.1s 0.25s; }
+  .fix:hover .loose, .fix:focus-visible .loose { transform: translateX(108px); }
+  .fix:hover .lamp, .fix:focus-visible .lamp { fill: var(--up); }
+</style>

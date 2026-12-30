@@ -1,0 +1,32 @@
+---
+import Relay from './demos/Relay.astro';
+import Rooms from './demos/Rooms.astro';
+import Fence from './demos/Fence.astro';
+import Webhook from './demos/Webhook.astro';
+import Remote from './demos/Remote.astro';
+import Discover from './demos/Discover.astro';
+
+interface Props { slug: string }
+const demos: Record<string, any> = {
+  'nyay-vc': Relay, conferx: Rooms, 'ircs-hrms': Fence, 'ircs-training': Webhook,
+  rms: Remote, 'asset-management': Discover,
+};
+const Part = demos[Astro.props.slug];
+---
+<div class="demo"><Part /></div>
+
+<style is:global>
+  .demo { color: #eef1ed; display: grid; gap: 0.9rem; font-size: 1rem; line-height: 1.45; }
+  .demo .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .demo button { min-height: 44px; padding: 0 1rem; border: 1px solid #75838a; border-radius: 3px; background: #313b40; font-weight: 580; }
+  .demo button:hover { background: #46535a; }
+  .demo button.main { background: var(--yellow); border-color: var(--yellow); color: #14191c; }
+  .demo button.main:hover { background: #ffd84d; }
+  .demo button[aria-pressed='true'], .demo button[aria-checked='true'] { background: #eef1ed; border-color: #eef1ed; color: #14191c; }
+  .demo .out { max-width: none; min-height: 3em; display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.9rem; background: #0c1113; border-left: 6px solid #75838a; font-weight: 560; }
+  .demo .out.good { border-color: var(--up); }
+  .demo .out.bad { border-color: var(--down); }
+  .demo .out.warn { border-color: var(--yellow); }
+  .demo svg { display: block; width: 100%; height: auto; }
+  .demo :focus-visible { outline-color: #fff; box-shadow: none; }
+</style>

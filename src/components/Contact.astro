@@ -1,0 +1,67 @@
+---
+import { profile } from '../data/site.ts';
+import { projects } from '../data/projects.ts';
+const run = (i: number) => `M${700} ${30 + i * 62}C520 ${30 + i * 62} 470 ${190 + i * 14} 330 ${190 + i * 14}S${230 + i * 14} 400 ${200 + i * 14} 640`;
+---
+<section class="contact" id="contact">
+  <svg class="bundle" viewBox="0 0 700 460" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    {projects.map((p, i) => <><path d={run(i)} stroke={p.cable} /><path class="pulse" pathLength="100" d={run(i)} style={`animation-delay:${-i * 0.7}s`} /></>)}
+  </svg>
+  <div class="wrap">
+    <h2>Let's connect</h2>
+    <p>Email is the quickest way to reach me. I am based in {profile.location}.</p>
+    <div class="line">
+      <a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <button type="button" id="copy" data-email={profile.email}>
+        <svg viewBox="0 0 74 44" aria-hidden="true">
+          <path class="wire" d="M0 34C10 34 10 22 22 22" /><g class="plug"><path d="M20 17h7v10h-7z" fill="#1b62d1" /><path d="M27 12h15v20H27z" fill="#dfe7ea" stroke="#14191c" stroke-width="1.500" /></g>
+          <path d="M50 6h22v32H50z" fill="#14191c" /><circle class="lamp" cx="66" cy="12" r="3" />
+        </svg>
+        <span aria-live="polite">Copy email</span>
+      </button>
+    </div>
+    <div class="actions">
+      <a class="btn solid" href={profile.linkedin} rel="me">Connect on LinkedIn</a>
+      <a class="btn" href={profile.resume} download>Download resume</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#copy')!;
+  const text = button.querySelector('span')!;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.email!);
+      text.textContent = 'Copied';
+      button.classList.add('in');
+    } catch {
+      text.textContent = 'Select the address to copy it';
+      getSelection()?.selectAllChildren(document.querySelector('.mail')!);
+    }
+    setTimeout(() => { text.textContent = 'Copy email'; button.classList.remove('in'); }, 2600);
+  });
+</script>
+
+<style>
+  .contact { position: relative; overflow: clip; padding-block: clamp(4rem, 8vw, 6.5rem); background: var(--floor-2); border-top: 1px solid var(--line); }
+  .contact .wrap { position: relative; }
+  .bundle { position: absolute; right: 0; top: 0; width: 46%; height: 100%; }
+  .bundle path { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .bundle .pulse { stroke: #fff; stroke-width: 4; stroke-dasharray: 2 98; animation: send 4s linear infinite; }
+  @keyframes send { to { stroke-dashoffset: -100; } }
+  @media (max-width: 999px) { .bundle { display: none; } }
+  h2 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.6rem); }
+  .contact p { margin-top: 0.9rem; font-size: 1.1875rem; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 2rem; }
+  .mail { font-size: clamp(1.25rem, 0.7rem + 2.4vw, 2.3rem); font-weight: 660; line-height: 1.3; overflow-wrap: anywhere; }
+  #copy { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0 1.1rem 0 0; background: #fff; color: #14191c; border: 2px solid #14191c; border-radius: 4px; font-weight: 620; overflow: clip; }
+  #copy svg { width: 74px; height: 44px; margin-left: 4px; }
+  .wire { fill: none; stroke: #1b62d1; stroke-width: 5; transition: transform 0.25s; }
+  .plug { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .lamp { fill: #6b767b; transition: fill 0.1s 0.2s; }
+  #copy:hover .plug { transform: translateX(4px); }
+  #copy.in .plug, #copy.in .wire { transform: translateX(15px); }
+  #copy.in .lamp { fill: #5bd17a; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 2rem; }
+</style>

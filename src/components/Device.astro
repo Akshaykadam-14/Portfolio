@@ -1,0 +1,33 @@
+---
+// One rack unit with its cable running off the right edge of the page.
+import Faceplate from './Faceplate.astro';
+interface Props { slug: string; label: string }
+const { slug, label } = Astro.props;
+---
+<div class="device">
+  <span class="tape">{label}</span>
+  <Faceplate slug={slug} />
+  <i class="led"></i>
+  <i class="jack"></i>
+  <svg class="lead" viewBox="0 0 800 200" aria-hidden="true">
+    <path class="edge" d="M0 100C90 100 90 150 190 150S330 60 460 60S650 120 800 96" />
+    <path class="core" d="M0 100C90 100 90 150 190 150S330 60 460 60S650 120 800 96" />
+    <path class="pulse" pathLength="100" d="M0 100C90 100 90 150 190 150S330 60 460 60S650 120 800 96" />
+  </svg>
+</div>
+<style>
+  .device { position: relative; display: inline-flex; align-items: center; gap: 16px; padding: 14px 16px; background: #4a555b; border-block: 1px solid; border-color: #75838a #14191c; border-left: 8px solid var(--c); border-radius: 2px; outline: 10px solid #20272b; }
+  .jack { flex: none; width: 26px; height: 26px; background: #0c1113; border: 4px solid var(--c); border-radius: 2px; }
+  .lead { position: absolute; left: calc(100% - 28px); top: 50%; width: 800px; height: 200px; margin-top: -100px; pointer-events: none; }
+  .lead path { fill: none; stroke-linecap: round; }
+  .edge { stroke: #0c1113; stroke-width: 13; opacity: 0.6; }
+  .core { stroke: var(--c); stroke-width: 9; }
+  .pulse { stroke: #fff; stroke-width: 5; stroke-dasharray: 2 48; animation: send 3.2s linear infinite; }
+  @keyframes send { to { stroke-dashoffset: 50; } }
+  @media (max-width: 420px) { .device { gap: 9px; padding-inline: 10px; } }
+  @media (min-width: 1000px) {
+    .device { gap: 24px; padding: 24px 24px; }
+    .device :global(.plate) { width: 220px; height: 64px; }
+    .tape { font-size: 1.35rem; }
+  }
+</style>

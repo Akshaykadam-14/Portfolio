@@ -1,0 +1,101 @@
+---
+import '@fontsource-variable/encode-sans/wdth.css';
+import fontUrl from '@fontsource-variable/encode-sans/files/encode-sans-latin-wdth-normal.woff2?url';
+import '../styles/global.css';
+import { profile, skills } from '../data/site.ts';
+
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = false } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  jobTitle: profile.role,
+  description: profile.summary,
+  email: `mailto:${profile.email}`,
+  url: new URL('/', Astro.site).href,
+  sameAs: [profile.linkedin],
+  address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressCountry: 'IN' },
+  knowsAbout: Object.values(skills).flat(),
+};
+const links = [
+  ['Projects', '/#projects'],
+  ['Skills', '/#skills'],
+  ['Experience', '/#experience'],
+  ['About', '/#about'],
+  ['Contact', '/#contact'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url.href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#d9ddd8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url.href} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+    <meta property="og:image:alt" content="A server rack where each unit is one of Akshay Kadam's projects" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <script is:inline>
+      // Runs before the first paint, so the page never flashes the wrong theme.
+      {
+        let t = null;
+        try { t = localStorage.getItem('theme'); } catch {}
+        t ??= 'dark'; // the site opens with the server room lights off
+        document.documentElement.dataset.theme = t;
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top no-print">
+      <div class="wrap">
+        <a class="name" href="/">{profile.name}</a>
+        <nav id="menu" popover aria-label="Main">
+          {links.map(([label, href]) => <a href={href}>{label}</a>)}
+        </nav>
+        <a class="quick" href="/quick/">Quick view</a>
+        <button id="lights" type="button" aria-pressed="false">Lights off</button>
+        <button class="menu-btn" type="button" popovertarget="menu">Menu</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <script src="../scripts/page.ts"></script>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: 1rem; top: -4rem; z-index: 30; padding: 0.7rem 1rem; background: var(--ink); color: var(--floor); }
+  .skip:focus { top: 0.5rem; }
+  main:focus { outline: none; box-shadow: none; }
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--floor) 93%, transparent); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 1.25rem; min-height: 60px; }
+  .name { margin-right: auto; font-weight: 700; font-stretch: 108%; text-decoration: none; padding-block: 0.6rem; }
+  nav { display: flex; position: static; gap: 0.25rem; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+  nav a { padding: 0.65rem 0.75rem; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .quick { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border-radius: 4px; background: var(--yellow); color: #14191c; font-weight: 620; text-decoration: none; white-space: nowrap; }
+  .top button { min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 4px; background: var(--floor-2); font-weight: 560; }
+  .menu-btn { display: none; }
+  @media (max-width: 420px) { .top .wrap { font-size: 0.9375rem; font-stretch: 84%; } .name { font-stretch: 84%; } }
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .top .wrap { gap: 0.45rem; }
+    .top button, .quick { padding: 0 0.6rem; white-space: nowrap; }
+    .name { white-space: nowrap; }
+    nav { display: none; }
+    nav:popover-open { display: grid; position: fixed; inset: 68px 1rem auto 1rem; width: auto; padding: 0.75rem; background: var(--floor-2); border: 1px solid var(--line); border-radius: 6px; }
+    nav a { padding: 0.85rem 1rem; font-size: 1.125rem; }
+  }
+</style>
